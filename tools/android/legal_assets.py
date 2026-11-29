@@ -34,6 +34,10 @@ def stage(output: Path, ndk: Path) -> int:
         if not source.is_file():
             raise ValueError(f"NDK runtime notices not found: {source}")
         shutil.copyfile(source, output / ("NDK-" + name + ".txt"))
+    # The Android CI links OpenSSL statically for the co-op TLS client.
+    openssl_license = os.environ.get("NVF_ANDROID_OPENSSL_LICENSE")
+    if openssl_license:
+        shutil.copyfile(Path(openssl_license), output / "OPENSSL-LICENSE.txt")
     revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
     repository = os.environ.get("GITHUB_REPOSITORY", "santosghlf-crypto/NVForeverANDROID")
     if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repository):
