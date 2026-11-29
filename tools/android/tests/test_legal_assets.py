@@ -1,4 +1,5 @@
 import importlib.util
+import os
 from pathlib import Path
 import tempfile
 import unittest
@@ -19,12 +20,12 @@ class LegalAssetsTests(unittest.TestCase):
             (ndk / "NOTICE.toolchain").write_text("authored toolchain notice fixture")
             def output(command, **kwargs):
                 return "rustc authored-fixture" if command[0] == "rustc" else "deadbeef"
-            with patch.object(legal.notices, "metadata", return_value={}), patch.object(legal.notices, "third_party", return_value=[]), patch.object(legal.subprocess, "check_output", side_effect=output):
+            with patch.dict(os.environ, {"GITHUB_REPOSITORY": "example-owner/example-fork"}), patch.object(legal.notices, "metadata", return_value={}), patch.object(legal.notices, "third_party", return_value=[]), patch.object(legal.subprocess, "check_output", side_effect=output):
                 self.assertEqual(legal.stage(root / "assets", ndk), 0)
             names = {p.name for p in (root / "assets").iterdir()}
             self.assertEqual(names, {"LICENSE.txt", "LEGAL.txt", "THIRD-PARTY-LICENSES.txt", "NDK-NOTICE.txt", "NDK-NOTICE.toolchain.txt", "SOURCE.txt"})
             self.assertIn("GNU GENERAL PUBLIC LICENSE", (root / "assets/LICENSE.txt").read_text())
-            self.assertIn("/tree/deadbeef", (root / "assets/SOURCE.txt").read_text())
+            self.assertIn("https://github.com/example-owner/example-fork/tree/deadbeef", (root / "assets/SOURCE.txt").read_text())
             self.assertEqual((root / "assets/NDK-NOTICE.txt").read_text(), "authored NDK notice fixture")
 
     def test_missing_dependency_licence_refuses_packaging(self):
