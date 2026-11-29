@@ -3,6 +3,8 @@
 from __future__ import annotations
 import argparse
 import importlib.util
+import os
+import re
 from pathlib import Path
 import shutil
 import subprocess
@@ -33,9 +35,12 @@ def stage(output: Path, ndk: Path) -> int:
             raise ValueError(f"NDK runtime notices not found: {source}")
         shutil.copyfile(source, output / ("NDK-" + name + ".txt"))
     revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+    repository = os.environ.get("GITHUB_REPOSITORY", "santosghlf-crypto/NVForeverANDROID")
+    if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repository):
+        raise ValueError("Invalid corresponding-source repository")
     (output / "SOURCE.txt").write_text(
         "NVForever is GPL-3.0-or-later. Corresponding source and build instructions:\n"
-        f"https://github.com/LootJunkieAzza/NVForever/tree/{revision}\n"
+        f"https://github.com/{repository}/tree/{revision}\n"
         "Android build instructions are in docs/android.md. No game content is included.\n",
         encoding="utf-8")
     return len(packages)
